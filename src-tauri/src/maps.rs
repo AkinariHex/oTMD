@@ -1,6 +1,9 @@
 use crate::osu::{BeatmapDetails, OsuClient, OsuError};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    time::{Duration, Instant},
+};
 
 const COVER_HOST: &str = "https://assets.ppy.sh/";
 
@@ -71,22 +74,38 @@ pub fn safe_cover(url: &str) -> Option<String> {
     url.starts_with(COVER_HOST).then(|| url.to_string())
 }
 
-// One API call per beatmap for the whole session; a failed lookup is simply retried next poll.
+const FIRST_MISS_RETRY: Duration = Duration::from_secs(30);
+const MAX_MISS_RETRY: Duration = Duration::from_secs(900);
+
+// 30 s after the first miss, doubling up to 15 minutes.
+fn miss_retry(misses: u32) -> Duration {
+    FIRST_MISS_RETRY.saturating_mul(1 << misses.saturating_sub(1).min(5)).min(MAX_MISS_RETRY)
+}
+
+// One API call per beatmap for the whole session. A map osu! cannot serve (unsubmitted, deleted, outage)
+// is retried less and less often instead of every poll.
 // A 429 stops the caller's loop so a rate limit never turns into one request per map.
 #[derive(Default)]
 pub struct BeatmapCache {
     beatmaps: HashMap<u64, BeatmapDetails>,
+    misses: HashMap<u64, (u32, Instant)>,
 }
 
 impl BeatmapCache {
     pub async fn load(&mut self, osu: &OsuClient, token: &str, id: u64) -> Result<(), OsuError> {
-        if id != 0 && !self.beatmaps.contains_key(&id) {
-            match osu.beatmap(token, id).await {
-                Ok(details) => {
-                    self.beatmaps.insert(id, details);
-                }
-                Err(error @ (OsuError::Unauthorized | OsuError::RateLimited(_))) => return Err(error),
-                Err(OsuError::Unavailable) => {}
+        let waiting = self.misses.get(&id).is_some_and(|(_, retry_at)| Instant::now() < *retry_at);
+        if id == 0 || waiting || self.beatmaps.contains_key(&id) {
+            return Ok(());
+        }
+        match osu.beatmap(token, id).await {
+            Ok(details) => {
+                self.misses.remove(&id);
+                self.beatmaps.insert(id, details);
+            }
+            Err(error @ (OsuError::Unauthorized | OsuError::RateLimited(_))) => return Err(error),
+            Err(OsuError::Unavailable) => {
+                let misses = self.misses.get(&id).map_or(0, |(misses, _)| *misses) + 1;
+                self.misses.insert(id, (misses, Instant::now() + miss_retry(misses)));
             }
         }
         Ok(())
@@ -108,6 +127,13 @@ mod tests {
         assert!(safe_cover("https://assets.ppy.sh.evil.test/card.jpg").is_none());
         assert!(safe_cover("javascript:alert(1)").is_none());
         assert!(safe_cover("").is_none());
+    }
+
+    #[test]
+    fn missing_maps_are_retried_less_and_less_often() {
+        let secs: Vec<u64> = (1..=7).map(|misses| miss_retry(misses).as_secs()).collect();
+        assert_eq!(secs, [30, 60, 120, 240, 480, 900, 900]);
+        assert_eq!(miss_retry(u32::MAX).as_secs(), 900);
     }
 
     #[test]

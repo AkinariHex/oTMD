@@ -10,10 +10,18 @@ const components = {
   ),
 };
 
+// GitHub release notes embed screenshots as raw <img> tags, which react-markdown drops; rewrite them as markdown images.
+const htmlImages = (md: string) =>
+  md.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = /\bsrc="([^"]+)"/i.exec(tag)?.[1];
+    const alt = /\balt="([^"]*)"/i.exec(tag)?.[1] ?? "";
+    return src ? `![${alt}](${src})` : "";
+  });
+
 function Markdown({ children }: { children: string }) {
   return (
     <div className="markdown">
-      <ReactMarkdown components={components}>{children}</ReactMarkdown>
+      <ReactMarkdown components={components}>{htmlImages(children)}</ReactMarkdown>
     </div>
   );
 }

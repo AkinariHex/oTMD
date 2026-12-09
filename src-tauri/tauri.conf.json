@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "osu! Tourney Match Displayer",
   "mainBinaryName": "otmd",
-  "version": "3.0.0-beta.1",
+  "version": "3.0.0-beta.2",
   "identifier": "com.akinari.osu-tourney-match-displayer",
   "build": {
     "frontendDist": "../dist",

@@ -2733,7 +2733,7 @@ dependencies = [
 
 [[package]]
 name = "otmd"
-version = "3.0.0-beta.1"
+version = "3.0.0-beta.2"
 dependencies = [
  "axum",
  "base64 0.22.1",

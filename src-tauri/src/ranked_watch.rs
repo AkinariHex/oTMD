@@ -429,10 +429,12 @@ impl RankedWatch {
             .filter(|item| !finished && rounds.iter().all(|round| round.id != item.id))
             .max_by_key(|item| item.id);
 
+        // A failed map lookup still publishes the round results just read; the error only slows the next poll.
+        let mut lookup = Ok(());
         for beatmap in rounds.iter().copied().chain(current).map(|item| item.beatmap_id) {
-            if let Err(error) = self.beatmaps.load(context.osu, token, beatmap).await {
-                self.room = Some(room);
-                return Err(error);
+            lookup = self.beatmaps.load(context.osu, token, beatmap).await;
+            if lookup.is_err() {
+                break;
             }
         }
 
@@ -503,11 +505,11 @@ impl RankedWatch {
                 self.pending = Some(PendingSave { payload, attempts: 0 });
                 self.deliver_pending(context).await;
             }
-            return Ok(IDLE_SECONDS);
+            return lookup.map(|()| IDLE_SECONDS);
         }
 
         self.room = Some(room);
-        Ok(LIVE_SECONDS)
+        lookup.map(|()| LIVE_SECONDS)
     }
 }
 

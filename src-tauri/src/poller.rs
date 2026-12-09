@@ -25,6 +25,7 @@ use tokio::sync::Notify;
 
 const POLL_SECONDS: u64 = 10;
 const RATE_LIMIT_SECONDS: u64 = 30;
+const MAX_BACKOFF_SECONDS: u64 = 60;
 const MAX_SLEEP_MS: u64 = 300_000;
 const MIN_POLL_WAIT_MS: u64 = 50;
 const MS_PER_SECOND: u64 = 1000;
@@ -198,6 +199,11 @@ fn rate_limit_wait(retry_after: Option<u64>) -> u64 {
     retry_after.unwrap_or(RATE_LIMIT_SECONDS).clamp(RATE_LIMIT_SECONDS, MAX_SLEEP_MS / MS_PER_SECOND)
 }
 
+// Each failed poll in a row doubles the live pace (20, 40, 60 s), capped so a recovered match is at most a minute behind.
+fn backoff_wait(failures: u32) -> u64 {
+    POLL_SECONDS.saturating_mul(1 << failures.min(3)).min(MAX_BACKOFF_SECONDS)
+}
+
 pub fn acronym_of(title: &str) -> &str {
     title.split_once(':').map_or("", |(acronym, _)| acronym)
 }
@@ -266,6 +272,7 @@ pub struct Poller {
     tournaments: TournamentCache,
     tracker: Option<Tracker>,
     next_poll: u64,
+    failures: u32,
     ranked: RankedWatch,
     broadcast: BroadcastWatch,
     beatmaps: BeatmapCache,
@@ -305,6 +312,7 @@ impl Poller {
             site_url: endpoints.site.clone(),
             tracker: None,
             next_poll: 0,
+            failures: 0,
             ranked: RankedWatch::new(data_dir),
             broadcast: BroadcastWatch::default(),
             beatmaps: BeatmapCache::default(),
@@ -385,6 +393,7 @@ impl Poller {
         if source != self.last_source {
             self.last_source = source.clone();
             self.next_poll = 0;
+            self.failures = 0;
         }
         if source.0 != AppMode::Ranked && !self.ranked.is_idle() {
             self.ranked.reset(&self.overlay, &self.settings);
@@ -410,6 +419,7 @@ impl Poller {
         if restart {
             self.tracker = config.map(Tracker::new);
             self.next_poll = 0;
+            self.failures = 0;
             self.overlay.set_match_data(None);
             self.overlay.publish("matchSettings", &self.settings);
         }
@@ -429,16 +439,29 @@ impl Poller {
             overlay: &self.overlay,
         };
 
-        match self.ranked.poll(&context, &token, user.id).await {
-            Ok(wait) => wait,
-            Err(OsuError::Unauthorized) => {
-                if self.auth.refresh_rejected(&token, now_seconds()).await == RefreshOutcome::Ended {
+        let result = self.ranked.poll(&context, &token, user.id).await;
+        self.wait_after(result, &token, on_expired).await
+    }
+
+    // A failure never costs a request every poll: a wrong match ID, an outage or a 429 backs off until osu! answers again.
+    async fn wait_after(&mut self, result: Result<u64, OsuError>, token: &str, on_expired: &impl Fn()) -> u64 {
+        let error = match result {
+            Ok(wait) => {
+                self.failures = 0;
+                return wait;
+            }
+            Err(error) => error,
+        };
+        self.failures = self.failures.saturating_add(1);
+        match error {
+            OsuError::Unauthorized => {
+                if self.auth.refresh_rejected(token, now_seconds()).await == RefreshOutcome::Ended {
                     on_expired();
                 }
-                ranked_watch::IDLE_SECONDS
+                backoff_wait(self.failures)
             }
-            Err(OsuError::RateLimited(seconds)) => rate_limit_wait(seconds),
-            Err(OsuError::Unavailable) => ranked_watch::IDLE_SECONDS,
+            OsuError::RateLimited(seconds) => rate_limit_wait(seconds).max(backoff_wait(self.failures)),
+            OsuError::Unavailable => backoff_wait(self.failures),
         }
     }
 
@@ -478,16 +501,11 @@ impl Poller {
         if tracker.finished {
             self.attempt_export(&mut tracker).await;
         } else if let Some(token) = self.auth.access_token() {
-            match self.fetch_events(&mut tracker, &token).await {
-                Ok(()) => self.update_view(&mut tracker, &token).await,
-                Err(OsuError::Unauthorized) => {
-                    if self.auth.refresh_rejected(&token, now_seconds()).await == RefreshOutcome::Ended {
-                        on_expired();
-                    }
-                }
-                Err(OsuError::RateLimited(seconds)) => wait = rate_limit_wait(seconds),
-                Err(OsuError::Unavailable) => {}
+            let fetched = self.fetch_events(&mut tracker, &token).await;
+            if fetched.is_ok() {
+                self.update_view(&mut tracker, &token).await;
             }
+            wait = self.wait_after(fetched.map(|()| POLL_SECONDS), &token, on_expired).await;
         }
 
         self.tracker = Some(tracker);
@@ -584,8 +602,9 @@ impl Poller {
         let live = (!result.is_finished).then(|| events.iter().find(|(_, game)| game.end_time.is_none())).flatten();
 
         for beatmap in scored.iter().map(|((_, game), _)| game.beatmap_id).chain(live.iter().map(|(_, game)| game.beatmap_id)) {
+            // Cards without map details beat no cards: the scores must not vanish for a lookup.
             if self.beatmaps.load(&self.osu, token, beatmap).await.is_err() {
-                return None;
+                break;
             }
         }
 
@@ -1101,6 +1120,22 @@ mod tests {
         h.mock.inner.lock().unwrap().match_status = 429;
         h.poller.sync_config();
         assert!(h.poller.poll(&NEVER).await >= RATE_LIMIT_SECONDS);
+    }
+
+    #[tokio::test]
+    async fn failures_back_off_and_success_returns_to_the_live_pace() {
+        let mut h = harness(|_| {}).await;
+        h.set_body(body(TITLE, vec![duel(10, false, 0, 0)]));
+        h.mock.inner.lock().unwrap().match_status = 500;
+        h.poller.sync_config();
+        let mut waits = Vec::new();
+        for _ in 0..4 {
+            waits.push(h.poller.poll(&NEVER).await);
+        }
+        assert_eq!(waits, [20, 40, 60, 60]);
+
+        h.mock.inner.lock().unwrap().match_status = 200;
+        assert_eq!(h.poller.poll(&NEVER).await, POLL_SECONDS);
     }
 
     // Bug 5: Electron never hit its cache and re-fetched on every poll.
