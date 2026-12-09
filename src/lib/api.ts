@@ -292,6 +292,12 @@ export const onSettingsReplaced = (listener: () => void): (() => void) => subscr
 
 export const getDashboard = (): Promise<DashboardData> => invoke("get_dashboard");
 
+export type AppNotification = { id: number; kind: string; acronym: string; name: string; createdAt: string; readAt: string | null };
+
+export const getNotifications = (): Promise<AppNotification[]> => invoke("get_notifications");
+
+export const markNotificationsRead = (ids: number[]): Promise<void> => invoke("mark_notifications_read", { ids });
+
 export interface Opponent {
   id: number;
   username: string;

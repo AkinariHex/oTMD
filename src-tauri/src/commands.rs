@@ -146,6 +146,16 @@ pub async fn propose_tournament(proposal: TournamentProposal, state: State<'_, A
 }
 
 #[tauri::command]
+pub async fn get_notifications(state: State<'_, AppState>) -> Result<Vec<crate::dashboard::AppNotification>, String> {
+    state.dashboard.notifications(&state.auth).await
+}
+
+#[tauri::command]
+pub async fn mark_notifications_read(ids: Vec<u64>, state: State<'_, AppState>) -> Result<(), String> {
+    state.dashboard.mark_notifications_read(&state.auth, ids).await
+}
+
+#[tauri::command]
 pub async fn get_dashboard(state: State<'_, AppState>) -> Result<DashboardData, String> {
     Ok(state.dashboard.get(&state.auth, &state.settings).await)
 }

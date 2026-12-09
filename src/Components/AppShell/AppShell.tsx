@@ -12,9 +12,13 @@ import Settings from "@/Pages/Settings/Settings";
 import Profile from "@/Pages/Profile/Profile";
 import Changelog from "@/Pages/Changelog/Changelog";
 import Legal from "@/Pages/Legal/Legal";
+import Notifications from "@/Pages/Notifications/Notifications";
 import * as api from "@/lib/api";
+import { describeNotification } from "@/lib/notifications";
 import { EASE_OUT } from "@/lib/motion";
 import { applyPreferences, useLayout } from "@/lib/preferences";
+
+const NOTIFICATION_MS = 12_000;
 
 function AppShell() {
   const navigate = useNavigate();
@@ -40,6 +44,29 @@ function AppShell() {
         setSources(connected);
       } catch {
         toast.error("Could not load your session.");
+        return;
+      }
+      void showNotifications();
+    };
+
+    // Unread notifications pop up once at start and count as read; the Notifications page keeps them 30 days.
+    // A failed fetch is silent: they stay unread on the site and show at the next start.
+    const showNotifications = async () => {
+      try {
+        const unread = (await api.getNotifications()).filter((notification) => !notification.readAt);
+        if (!active || unread.length === 0) return;
+        for (const notification of unread) {
+          const text = describeNotification(notification);
+          if (!text) continue;
+          toast.success(text.title, {
+            description: text.body,
+            duration: NOTIFICATION_MS,
+            action: { label: "View", onClick: () => navigate("/app/notifications") },
+          });
+        }
+        await api.markNotificationsRead(unread.map(({ id }) => id));
+      } catch {
+        // Nothing to undo: unread notifications are simply shown again next time.
       }
     };
     void load();
@@ -85,6 +112,7 @@ function AppShell() {
           <Route path="ranked" element={<Ranked />} />
           <Route path="broadcast" element={<Broadcast />} />
           <Route path="overlay" element={<Overlay sources={sources} />} />
+          <Route path="notifications" element={<Notifications />} />
           <Route path="settings" element={<Settings />} />
           <Route path="profile" element={<Profile user={user} />} />
           <Route path="changelog" element={<Changelog />} />

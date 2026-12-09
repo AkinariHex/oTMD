@@ -200,6 +200,8 @@ pub fn run() {
             commands::validate_export_key,
             commands::get_overlay_sources,
             commands::get_dashboard,
+            commands::get_notifications,
+            commands::mark_notifications_read,
             commands::get_match_feed,
             commands::get_opponents,
             commands::get_system_fonts,

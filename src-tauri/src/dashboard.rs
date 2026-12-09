@@ -114,6 +114,23 @@ struct SupporterReply {
     supporter: Option<Supporter>,
 }
 
+// A message from otmd.app, such as a proposed tournament being added. The site keeps them 30 days.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppNotification {
+    id: u64,
+    kind: String,
+    acronym: String,
+    name: String,
+    created_at: String,
+    read_at: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct NotificationsReply {
+    notifications: Vec<AppNotification>,
+}
+
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FeedCursor {
@@ -537,6 +554,29 @@ impl Dashboard {
         let url = format!("{}/api/tournaments/list", self.site);
         let fetched: reqwest::Result<TournamentList> = async { self.http.get(url).send().await?.error_for_status()?.json().await }.await;
         fetched.map(|list| list.tournaments).map_err(|_| "Could not load the tournaments.".to_string())
+    }
+
+    // Err when otmd.app did not answer, so the page can tell an outage from an empty list.
+    pub async fn notifications(&self, auth: &AuthManager) -> Result<Vec<AppNotification>, String> {
+        let Some(token) = auth.access_token() else {
+            return Ok(Vec::new());
+        };
+        let url = format!("{}/api/app/notifications", self.site);
+        let fetched: reqwest::Result<NotificationsReply> = async { self.http.get(url).bearer_auth(token).send().await?.error_for_status()?.json().await }.await;
+        fetched.map(|reply| reply.notifications).map_err(|_| "Could not reach otmd.app.".into())
+    }
+
+    pub async fn mark_notifications_read(&self, auth: &AuthManager, ids: Vec<u64>) -> Result<(), String> {
+        let token = auth.access_token().ok_or("Not logged in.")?;
+        self.http
+            .patch(format!("{}/api/app/notifications", self.site))
+            .bearer_auth(token)
+            .json(&serde_json::json!({ "ids": ids }))
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map(|_| ())
+            .map_err(|_| "Could not reach otmd.app.".into())
     }
 
     pub async fn propose_tournament(&self, auth: &AuthManager, proposal: TournamentProposal) -> Result<(), String> {
