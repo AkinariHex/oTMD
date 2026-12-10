@@ -11,6 +11,7 @@ import { Skeleton, SkeletonLine } from "@/Components/ui/skeleton";
 import { Tooltip } from "@/Components/ui/tooltip";
 import * as api from "@/lib/api";
 import { dashboardFadeIn, dashboardFadeStart, markDashboardSeen } from "@/lib/motion";
+import { cached, remember } from "@/lib/sessionCache";
 import { cn } from "@/lib/utils";
 
 const FLAGS_URL = "https://raw.githubusercontent.com/ppy/osu-resources/master/osu.Game.Resources/Textures/Flags";
@@ -22,6 +23,9 @@ const SITE_STATUS: Record<Exclude<api.DashboardData["siteStatus"], "ok">, { valu
   invalidKey: { value: "Invalid key", detail: "Check it in Settings", settings: true },
   unavailable: { value: "Unavailable", detail: "Try again in a moment", settings: false },
 };
+
+const DASHBOARD_KEY = "dashboard";
+type DashboardCache = { data: api.DashboardData; status: api.RankedStatus };
 
 const percentOf = (part: number, total: number): string => (total > 0 ? `${Math.round((part / total) * 100)}%` : "-");
 
@@ -47,9 +51,10 @@ function StatTile({ label, value, detail, loading }: { label: string; value: str
 function Profile({ user }: { user: api.User | null }) {
   const navigate = useNavigate();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [data, setData] = useState<api.DashboardData | null>(null);
-  const [status, setStatus] = useState<api.RankedStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [saved] = useState(() => cached<DashboardCache>(DASHBOARD_KEY));
+  const [data, setData] = useState<api.DashboardData | null>(saved?.data ?? null);
+  const [status, setStatus] = useState<api.RankedStatus | null>(saved?.status ?? null);
+  const [loading, setLoading] = useState(!saved);
   const loadedRef = useRef(false);
   loadedRef.current = !loading;
 
@@ -68,6 +73,7 @@ function Profile({ user }: { user: api.User | null }) {
         const [dashboard, ranked] = await Promise.all([api.getDashboard(), api.getRankedStatus()]);
         setData(dashboard);
         setStatus(ranked);
+        remember<DashboardCache>(DASHBOARD_KEY, { data: dashboard, status: ranked });
       } catch {
         toast.error("Could not load the dashboard.");
       } finally {

@@ -8,6 +8,7 @@ import * as api from "@/lib/api";
 import { buildFeed, KIND, kindOf, type FeedItem, type MatchKind } from "@/lib/matchFeed";
 import { addRankedRooms, onOpenRoom } from "@/lib/rankedRooms";
 import { useScrollThumb } from "@/lib/scrollThumb";
+import { cached, remember } from "@/lib/sessionCache";
 import { cn } from "@/lib/utils";
 
 const FIRST_PAGE: api.FeedCursor = { saved: 0, ranked: 0 };
@@ -20,6 +21,8 @@ const MAX_PAGES_TO_FIND = 5;
 // A filter that hides most rows keeps reading pages until it has this many to show, or the feed ends.
 const MIN_FILTERED_ROWS = 8;
 const MAX_FILTER_PAGES = 3;
+const FEED_KEY = "feed";
+type FeedCache = { items: FeedItem[]; cursor: api.FeedCursor | null; seen: Set<string> };
 
 type Filter = "all" | MatchKind;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -114,15 +117,17 @@ function Footer({ context }: { context?: { loadingMore: boolean; reachedEnd: boo
 const VIRTUOSO_COMPONENTS = { Footer };
 
 function RecentMatches() {
-  const [items, setItems] = useState<FeedItem[] | null>(null);
+  const [saved] = useState(() => cached<FeedCache>(FEED_KEY));
+  const [items, setItems] = useState<FeedItem[] | null>(saved?.items ?? null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [reachedEnd, setReachedEnd] = useState(false);
+  const [reachedEnd, setReachedEnd] = useState(saved ? saved.cursor === null : false);
   const [openMatch, setOpenMatch] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  const cursor = useRef<api.FeedCursor | null>(FIRST_PAGE);
+  const cursor = useRef<api.FeedCursor | null>(saved ? saved.cursor : FIRST_PAGE);
   const busy = useRef(false);
-  const seen = useRef(new Set<string>());
-  const loaded = useRef<FeedItem[]>([]);
+  const seen = useRef(saved?.seen ?? new Set<string>());
+  const loaded = useRef<FeedItem[]>(saved?.items ?? []);
+  const save = useCallback(() => remember<FeedCache>(FEED_KEY, { items: loaded.current, cursor: cursor.current, seen: seen.current }), []);
   const list = useRef<VirtuosoHandle>(null);
   const { thumb, showScrollThumb } = useScrollThumb();
 
@@ -147,6 +152,7 @@ function RecentMatches() {
       setReachedEnd(cursor.current === null);
       loaded.current = [...loaded.current, ...fresh];
       setItems(loaded.current);
+      save();
     } catch {
       toast.error("Could not load your recent matches.");
       setItems((current) => current ?? []);
@@ -154,11 +160,27 @@ function RecentMatches() {
       busy.current = false;
       setLoadingMore(false);
     }
-  }, []);
+  }, [save]);
+
+  // Coming back with a saved list: only the newest page is read again, and matches played since go on top.
+  const refreshNewest = useCallback(async () => {
+    try {
+      const page = await api.getMatchFeed(FIRST_PAGE);
+      addRankedRooms(page.rankedMatches);
+      const fresh = buildFeed(page.matches, page.rankedMatches).filter((item) => !seen.current.has(item.id));
+      if (fresh.length === 0) return;
+      for (const item of fresh) seen.current.add(item.id);
+      loaded.current = [...fresh, ...loaded.current];
+      setItems(loaded.current);
+      save();
+    } catch {
+      // The saved list stays on screen; it is only a little out of date.
+    }
+  }, [save]);
 
   useEffect(() => {
-    void loadNextPage();
-  }, [loadNextPage]);
+    void (saved ? refreshNewest() : loadNextPage());
+  }, [saved, refreshNewest, loadNextPage]);
 
   // The fade grows with the first pixels of scroll, so the first card is whole when the list is at the top.
   const handleScroll = useCallback(

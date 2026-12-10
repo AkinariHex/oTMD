@@ -6,6 +6,7 @@ import TitleBar from "@/Components/TitleBar/TitleBar";
 import { Button } from "@/Components/ui/button";
 import * as api from "@/lib/api";
 import { EASE_OUT } from "@/lib/motion";
+import { clearSessionCache } from "@/lib/sessionCache";
 import Logo from "@/Images/otmd.ico";
 
 const LOGIN_FAILURES: Record<api.LoginFailure, string> = {
@@ -14,6 +15,7 @@ const LOGIN_FAILURES: Record<api.LoginFailure, string> = {
 };
 
 function AppLogin() {
+  useEffect(clearSessionCache, []);
   const navigate = useNavigate();
   const { state: routeState } = useLocation();
   const [isWaiting, setIsWaiting] = useState(false);

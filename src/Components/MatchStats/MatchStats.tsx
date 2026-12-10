@@ -6,6 +6,7 @@ import * as api from "@/lib/api";
 import { KIND } from "@/lib/matchFeed";
 import { useScrollThumb } from "@/lib/scrollThumb";
 import { dashboardFadeIn } from "@/lib/motion";
+import { cached, remember } from "@/lib/sessionCache";
 import { cn } from "@/lib/utils";
 
 const numbers = new Intl.NumberFormat("en-US");
@@ -47,19 +48,23 @@ function Row({ lead, title, detail, trail }: { lead: ReactNode; title: string; d
 
 const plural = (count: number) => `${numbers.format(count)} ${count === 1 ? "match" : "matches"}`;
 const SKELETON_ROWS = [0, 1, 2];
+const OPPONENTS_KEY = "opponents";
 
 // Right column of the Dashboard: how matches split by mode, who you play most, and your tournaments.
 function MatchStats({ stats, ranked, loading }: { stats: api.DashboardStats | null; ranked: api.DashboardData["ranked"]; loading: boolean }) {
-  const [opponents, setOpponents] = useState<api.Opponent[] | null>(null);
+  const [opponents, setOpponents] = useState<api.Opponent[] | null>(() => cached<api.Opponent[]>(OPPONENTS_KEY) ?? null);
   const { thumb, showScrollThumb } = useScrollThumb();
 
   useEffect(() => {
     const load = async () => {
       try {
-        setOpponents(await api.getOpponents());
+        const list = await api.getOpponents();
+        setOpponents(list);
+        remember(OPPONENTS_KEY, list);
       } catch {
         toast.error("Could not load your Ranked Play opponents.");
-        setOpponents([]);
+        // A list from earlier in the session beats an empty one.
+        setOpponents((current) => current ?? []);
       }
     };
     void load();
