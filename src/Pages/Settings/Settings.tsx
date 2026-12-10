@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
+import Collapse from "@/Components/Collapse/Collapse";
 import PageHeader from "@/Components/PageHeader/PageHeader";
 import ScrollPage from "@/Components/ScrollPage/ScrollPage";
 import SettingRow from "@/Components/SettingRow/SettingRow";
@@ -166,6 +167,8 @@ function Settings() {
 
   const { status, apikey } = settings.ExportMatches;
   const { Obs: obs } = settings;
+  // Shown at the default while the row closes, instead of an empty 0%.
+  const textSize = settings.TextSize || DEFAULT_FIXED_TEXT_SIZE;
 
   return (
     <ScrollPage>
@@ -211,11 +214,14 @@ function Settings() {
               }
             />
           </SettingRow>
-          {settings.TextSize > 0 && (
-            <SettingRow label={`Text size ${settings.TextSize}%`}>
-              <Slider label="Text size" min={80} max={140} step={5} value={settings.TextSize} onChange={(TextSize) => void change({ TextSize })} />
-            </SettingRow>
-          )}
+          {/* No divider of its own while closed: the row inside carries it. */}
+          <Collapse open={settings.TextSize > 0} className="border-b-0!">
+            <div className="border-b border-line">
+              <SettingRow label={`Text size ${textSize}%`}>
+                <Slider label="Text size" min={80} max={140} step={5} value={textSize} onChange={(TextSize) => void change({ TextSize })} />
+              </SettingRow>
+            </div>
+          </Collapse>
           <SettingRow label="Animations" hint="Motion in the interface">
             <Switch aria-label="Animations" checked={settings.Animations} onCheckedChange={(Animations) => void change({ Animations })} />
           </SettingRow>
@@ -251,15 +257,20 @@ function Settings() {
                 {checking ? <LoaderCircle size={14} strokeWidth={1.75} className="animate-spin" /> : "Check key"}
               </Button>
             </div>
-            <p className="text-xs text-ink-3">
-              {keyValid === true && <span className="text-win">The key is valid. </span>}
-              {keyValid === false && <span className="text-loss">The key is not valid. </span>}
-              Get it from the settings page on the{" "}
-              <button type="button" className="cursor-pointer font-medium text-accent" onClick={() => void api.openExternal(SITE_URL)}>
-                website
-              </button>
-              .
-            </p>
+            {/* The result has its own fixed slot: prepended to the hint it rewrapped the text and pushed the OBS fields down. */}
+            <div className="flex items-start justify-between gap-3 text-xs">
+              <p className="text-ink-3">
+                Get it from the settings page on the{" "}
+                <button type="button" className="cursor-pointer font-medium text-accent" onClick={() => void api.openExternal(SITE_URL)}>
+                  website
+                </button>
+                .
+              </p>
+              <span role="status" className={cn("min-w-36 shrink-0 text-right whitespace-nowrap", keyValid ? "text-win" : "text-loss")}>
+                {keyValid === true && "The key is valid"}
+                {keyValid === false && "The key is not valid"}
+              </span>
+            </div>
           </div>
           <div className="flex flex-col gap-1.5 py-2">
             <div className="flex items-center justify-between gap-2">

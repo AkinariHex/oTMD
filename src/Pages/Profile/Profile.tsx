@@ -1,24 +1,26 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { LogOut } from "lucide-react";
+import { ArrowRight, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import Avatar from "@/Components/Avatar/Avatar";
 import MatchStats from "@/Components/MatchStats/MatchStats";
 import RankedTier from "@/Components/RankedTier/RankedTier";
 import RecentMatches from "@/Components/RecentMatches/RecentMatches";
 import SupporterChip from "@/Components/SupporterChip/SupporterChip";
-import { Button } from "@/Components/ui/button";
-import { Skeleton } from "@/Components/ui/skeleton";
+import { Skeleton, SkeletonLine } from "@/Components/ui/skeleton";
 import { Tooltip } from "@/Components/ui/tooltip";
 import * as api from "@/lib/api";
+import { dashboardFadeIn, dashboardFadeStart, markDashboardSeen } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 const FLAGS_URL = "https://raw.githubusercontent.com/ppy/osu-resources/master/osu.Game.Resources/Textures/Flags";
 const numbers = new Intl.NumberFormat("en-US");
 
-const SITE_MESSAGES: Record<Exclude<api.DashboardData["siteStatus"], "ok">, string> = {
-  noKey: "Add your o!TMD website API key in Settings to see your saved matches.",
-  invalidKey: "Your o!TMD website API key is not valid. Check it in Settings.",
-  unavailable: "Saved matches are unavailable right now. Try again in a moment.",
+// The site status takes the Saved matches tile's place, so no banner pushes the list down when the dashboard lands.
+const SITE_STATUS: Record<Exclude<api.DashboardData["siteStatus"], "ok">, { value: string; detail: string; settings: boolean }> = {
+  noKey: { value: "No API key", detail: "Add it in Settings", settings: true },
+  invalidKey: { value: "Invalid key", detail: "Check it in Settings", settings: true },
+  unavailable: { value: "Unavailable", detail: "Try again in a moment", settings: false },
 };
 
 const percentOf = (part: number, total: number): string => (total > 0 ? `${Math.round((part / total) * 100)}%` : "-");
@@ -29,13 +31,13 @@ function StatTile({ label, value, detail, loading }: { label: string; value: str
       <div className="text-xs text-ink-3">{label}</div>
       {loading ? (
         <>
-          <Skeleton className="mt-1.5 h-6 w-16" />
-          <Skeleton className="mt-2 h-3 w-24" />
+          <SkeletonLine width="w-16" className="mt-1 text-xl" />
+          <SkeletonLine width="w-24" className="text-xs" />
         </>
       ) : (
         <>
-          <div className="mt-1 text-xl font-semibold tabular-nums text-ink">{value}</div>
-          <div className="truncate text-xs text-ink-3">{detail}</div>
+          <div className={cn("mt-1 text-xl font-semibold tabular-nums text-ink", dashboardFadeIn())}>{value}</div>
+          <div className={cn("truncate text-xs text-ink-3", dashboardFadeIn())}>{detail}</div>
         </>
       )}
     </div>
@@ -48,6 +50,17 @@ function Profile({ user }: { user: api.User | null }) {
   const [data, setData] = useState<api.DashboardData | null>(null);
   const [status, setStatus] = useState<api.RankedStatus | null>(null);
   const [loading, setLoading] = useState(true);
+  const loadedRef = useRef(false);
+  loadedRef.current = !loading;
+
+  // Marked on leaving, so everything arriving during the first visit still fades; checked against loading so
+  // StrictMode's instant remount in dev does not count as a visit.
+  useEffect(
+    () => () => {
+      if (loadedRef.current) markDashboardSeen();
+    },
+    []
+  );
 
   useEffect(() => {
     const load = async () => {
@@ -77,7 +90,7 @@ function Profile({ user }: { user: api.User | null }) {
   const ranked = data?.ranked ?? null;
   const supporter = data?.supporter ?? null;
   const duels = stats ? stats.oneVsOne.wins + stats.oneVsOne.losses : 0;
-  const siteMessage = data && data.siteStatus !== "ok" ? SITE_MESSAGES[data.siteStatus] : null;
+  const siteStatus = data && data.siteStatus !== "ok" ? SITE_STATUS[data.siteStatus] : null;
 
   return (
     // The list runs to the edge of the app, so the page entrance would otherwise flash a scrollbar.
@@ -91,9 +104,10 @@ function Profile({ user }: { user: api.User | null }) {
               <img src={`${FLAGS_URL}/${user.country}.png`} alt={user.country} className="h-3.5 w-auto" />
             </div>
           ) : (
-            <Skeleton className="h-6 w-40" />
+            <SkeletonLine width="w-40" className="text-lg" />
           )}
-          <div className="mt-1 flex items-center gap-2">
+          {/* Reserved line: the chip arrives with the dashboard and would otherwise push the name up. */}
+          <div className="mt-1 flex min-h-5 items-center gap-2">
             {supporter && <SupporterChip supporter={supporter} />}
             {status?.enabled && <span className="text-xs text-ink-3">Tracking ranked play</span>}
           </div>
@@ -116,20 +130,28 @@ function Profile({ user }: { user: api.User | null }) {
 
       <div className="grid shrink-0 grid-cols-4 gap-3">
         <div className="grid gap-3">
-          <StatTile label="Saved matches" value={stats ? numbers.format(stats.totals.all) : "-"} detail={stats ? `${stats.totals.teamVS} team, ${stats.totals.qualifiers} qualifiers` : "On otmd.app"} loading={loading} />
+          {siteStatus ? (
+            <button
+              type="button"
+              disabled={!siteStatus.settings}
+              onClick={() => navigate("/app/settings")}
+              className={cn("group rounded-lg bg-white/4 p-3 text-left ring-1 ring-line transition-[background-color,transform,opacity] duration-150 ease-out outline-none hover:bg-white/7 focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.98] disabled:pointer-events-none", dashboardFadeStart())}
+            >
+              <div className="text-xs text-ink-3">Saved matches</div>
+              <div className="mt-1 text-xl font-semibold text-ink-2">{siteStatus.value}</div>
+              <div className="flex items-center gap-1 text-xs text-accent">
+                {siteStatus.detail}
+                {siteStatus.settings && <ArrowRight size={12} strokeWidth={2} className="transition-transform duration-150 ease-out group-hover:translate-x-0.5" />}
+              </div>
+            </button>
+          ) : (
+            <StatTile label="Saved matches" value={stats ? numbers.format(stats.totals.all) : "-"} detail={stats ? `${stats.totals.teamVS} team, ${stats.totals.qualifiers} qualifiers` : "On otmd.app"} loading={loading} />
+          )}
           <StatTile label="1vs1 win rate" value={stats ? percentOf(stats.oneVsOne.wins, duels) : "-"} detail={stats ? `${stats.oneVsOne.wins} wins, ${stats.oneVsOne.losses} losses` : "Saved 1vs1 matches"} loading={loading} />
         </div>
         <RankedTier ranked={ranked} loading={loading} />
       </div>
 
-      {siteMessage && (
-        <p role="status" className="flex shrink-0 items-center justify-between gap-3 rounded-lg bg-white/4 px-3 py-2 text-xs text-ink-2 ring-1 ring-line">
-          {siteMessage}
-          <Button onClick={() => navigate("/app/settings")} className="h-6 px-2 text-xs">
-            Open Settings
-          </Button>
-        </p>
-      )}
 
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_280px] grid-rows-[minmax(0,1fr)] gap-6">
         <RecentMatches />

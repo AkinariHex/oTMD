@@ -41,12 +41,22 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+const BADGE_LABELS = ["Finished", "Live", "Idle"];
+
 function StatusBadge({ tracking, finished }: { tracking: boolean; finished: boolean }) {
   const live = tracking && !finished;
+  const label = finished ? "Finished" : live ? "Live" : "Idle";
   return (
     <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-white/8 px-2.5 text-xs font-medium text-ink-2">
       <span className={`size-2 rounded-full ${live ? "bg-win" : "bg-ink-3"}`} />
-      {finished ? "Finished" : live ? "Live" : "Idle"}
+      {/* Every label in one cell: the match can finish on its own, and a wider badge would push the copy button. */}
+      <span className="grid">
+        {BADGE_LABELS.map((text) => (
+          <span key={text} className={`col-start-1 row-start-1 ${text === label ? "" : "invisible"}`}>
+            {text}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }

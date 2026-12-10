@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import Avatar from "@/Components/Avatar/Avatar";
-import { Skeleton } from "@/Components/ui/skeleton";
+import { Skeleton, SkeletonLine } from "@/Components/ui/skeleton";
 import * as api from "@/lib/api";
 import { KIND } from "@/lib/matchFeed";
 import { useScrollThumb } from "@/lib/scrollThumb";
+import { dashboardFadeIn } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const numbers = new Intl.NumberFormat("en-US");
@@ -28,9 +29,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+// Rows mount when their data lands, so the fade runs once, on arrival.
 function Row({ lead, title, detail, trail }: { lead: ReactNode; title: string; detail: string; trail?: ReactNode }) {
   return (
-    <div className="flex h-10 items-center gap-2.5">
+    <div className={cn("flex h-10 items-center gap-2.5", dashboardFadeIn())}>
       {lead}
       <span className="min-w-0 flex-1">
         <span title={title} className="block truncate text-xs font-medium text-ink">
@@ -74,28 +76,29 @@ function MatchStats({ stats, ranked, loading }: { stats: api.DashboardStats | nu
     <div className="relative -mb-5 min-h-0">
       <aside onScroll={showScrollThumb} className="no-scrollbar flex h-full flex-col gap-5 overflow-y-auto pb-5">
         <Section title="Your matches">
-          {loading ? (
-            <Skeleton className="mt-1 h-16" />
-          ) : (
-            <div className="flex flex-col gap-2 pt-1">
-              {total > 0 && (
-                <div className="flex h-1.5 gap-0.5">
-                  {split.map((part) => part.count > 0 && <span key={part.kind} className={cn("rounded-full", KIND[part.kind].bg)} style={{ flexGrow: part.count }} />)}
-                </div>
-              )}
-              {split.map((part) => {
-                const Icon = KIND[part.kind].icon;
-                return (
-                  <div key={part.kind} className="flex items-center gap-2 text-xs">
-                    <Icon aria-hidden="true" size={12} strokeWidth={2} className={KIND[part.kind].text} />
-                    <span className="flex-1 text-ink-2">{part.kind === "saved" ? "Saved Matches" : KIND[part.kind].label}</span>
-                    <span className="tabular-nums text-ink">{numbers.format(part.count)}</span>
-                    <span className="w-9 text-right tabular-nums text-ink-3">{total > 0 ? `${Math.round((part.count / total) * 100)}%` : "-"}</span>
-                  </div>
-                );
-              })}
+          {/* The labels are known before the counts, so only the numbers wait, and the bar keeps its track. */}
+          <div className="flex flex-col gap-2 pt-1">
+            <div className={cn("flex h-1.5 gap-0.5", (loading || total === 0) && "rounded-full bg-white/8")}>
+              {!loading && split.map((part) => part.count > 0 && <span key={part.kind} className={cn("rounded-full", KIND[part.kind].bg)} style={{ flexGrow: part.count }} />)}
             </div>
-          )}
+            {split.map((part) => {
+              const Icon = KIND[part.kind].icon;
+              return (
+                <div key={part.kind} className="flex items-center gap-2 text-xs">
+                  <Icon aria-hidden="true" size={12} strokeWidth={2} className={KIND[part.kind].text} />
+                  <span className="flex-1 text-ink-2">{part.kind === "saved" ? "Saved Matches" : KIND[part.kind].label}</span>
+                  {loading ? (
+                    <SkeletonLine width="w-14" />
+                  ) : (
+                    <>
+                      <span className={cn("tabular-nums text-ink", dashboardFadeIn())}>{numbers.format(part.count)}</span>
+                      <span className={cn("w-9 text-right tabular-nums text-ink-3", dashboardFadeIn())}>{total > 0 ? `${Math.round((part.count / total) * 100)}%` : "-"}</span>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </Section>
 
         <Section title="Most played against">

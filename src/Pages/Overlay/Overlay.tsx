@@ -259,7 +259,7 @@ function Overlay({ sources }: { sources: api.OverlaySources }) {
         ))}
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-[340px_1fr] gap-5">
-        <div className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
+        <div className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1 [scrollbar-gutter:stable]">
           {VIEWS[kind].length > 1 && (
             <Segmented
               label="Overlay view"

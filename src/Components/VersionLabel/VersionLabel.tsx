@@ -27,22 +27,26 @@ function VersionLabel({ version }: { version: string }) {
     }
   };
 
+  // One fixed-height row: the update button takes the version's place instead of pushing the buttons above it.
   return (
-    <div className="px-2 pb-2.5">
-      {update && (
-        <Tooltip content={update.portable ? "Opens the GitHub release page to download the new portable zip." : "Downloads and installs the update, then restarts o!TMD."}>
+    <div className="h-7 px-2 mb-2.5">
+      {update ? (
+        <Tooltip
+          content={`You have v${version}. ${update.portable ? "Opens the GitHub release page to download the new portable zip." : "Downloads and installs the update, then restarts o!TMD."}`}
+        >
           <button
             type="button"
             onClick={() => void apply(update)}
-            className="update-button relative mb-1.5 flex h-7 w-full items-center justify-center gap-1.5 rounded-md text-caption font-medium text-accent outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.97]"
+            className="update-button relative flex h-full w-full items-center justify-center gap-1.5 rounded-md text-caption font-medium text-accent outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.97]"
           >
             <span aria-hidden className="update-border" />
             <ArrowDownToLine size={12} strokeWidth={2.25} className="relative" />
             <span className="relative tabular-nums">Update to v{update.version}</span>
           </button>
         </Tooltip>
+      ) : (
+        <div className="flex h-full items-end px-2 text-caption text-ink-3 tabular-nums">v{version}</div>
       )}
-      <div className="px-2 pt-0.5 text-caption text-ink-3 tabular-nums">v{version}</div>
     </div>
   );
 }

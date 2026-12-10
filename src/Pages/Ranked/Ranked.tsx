@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CircleAlert } from "lucide-react";
 import { toast } from "sonner";
+import Collapse from "@/Components/Collapse/Collapse";
 import CopyUrlButton from "@/Components/CopyUrlButton/CopyUrlButton";
 import OverlayPreview from "@/Components/OverlayPreview/OverlayPreview";
 import PageHeader from "@/Components/PageHeader/PageHeader";
@@ -96,9 +97,12 @@ function Ranked() {
             {useManualRoom ? "Find my room" : "Use another room"}
           </Button>
         </div>
-        {useManualRoom && (
-          <Input value={roomInput} aria-label="Room ID" placeholder="Room link or ID" spellCheck={false} onChange={(event) => enterRoom(event.target.value)} />
-        )}
+        {/* Margins cancel the column gap while closed; padding gives it back when open and leaves room for the focus ring. */}
+        <Collapse open={useManualRoom} className="-mx-0.5 -mt-2.5 -mb-0.5">
+          <div className="px-0.5 pt-2.5 pb-0.5">
+            <Input value={roomInput} aria-label="Room ID" placeholder="Room link or ID" spellCheck={false} onChange={(event) => enterRoom(event.target.value)} />
+          </div>
+        </Collapse>
         {status.rulesOutdated && (
           <p role="status" className="flex items-start gap-2 text-xs text-loss">
             <CircleAlert size={14} strokeWidth={1.75} className="mt-px shrink-0" />

@@ -1,3 +1,4 @@
+import Collapse from "@/Components/Collapse/Collapse";
 import { memo, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronDown, Trophy } from "lucide-react";
 import Avatar from "@/Components/Avatar/Avatar";
@@ -119,14 +120,6 @@ function Rosters({ item }: { item: SavedFeedItem }) {
     <div className="grid grid-cols-2 gap-5 px-3 py-2.5">
       <Roster side={item.sides[0]} best={best} />
       <Roster side={item.sides[1]} best={best} />
-    </div>
-  );
-}
-
-function Collapse({ open, id, children }: { open: boolean; id: string; children: ReactNode }) {
-  return (
-    <div id={id} data-open={open} className={cn("grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none", open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
-      <div className="min-h-0 overflow-hidden">{children}</div>
     </div>
   );
 }

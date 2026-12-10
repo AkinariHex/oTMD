@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from 
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { toast } from "sonner";
 import MatchCard from "@/Components/MatchCard/MatchCard";
-import { Skeleton } from "@/Components/ui/skeleton";
+import { Skeleton, SkeletonLine } from "@/Components/ui/skeleton";
 import * as api from "@/lib/api";
 import { buildFeed, KIND, kindOf, type FeedItem, type MatchKind } from "@/lib/matchFeed";
 import { addRankedRooms, onOpenRoom } from "@/lib/rankedRooms";
@@ -84,11 +84,15 @@ function FilterChips({ value, onChange }: { value: Filter; onChange: (value: Fil
   );
 }
 
-function MatchCardSkeleton() {
+// Same wrapper as a loaded row, with the first day heading, so the real cards land where these were.
+function MatchCardSkeleton({ first }: { first: boolean }) {
   return (
-    <div className="mb-1.5 ml-8 flex h-16 flex-col justify-center gap-1.5 rounded-lg bg-white/4 px-3 ring-1 ring-line">
-      <Skeleton className="h-4 w-56" />
-      <Skeleton className="h-3 w-36" />
+    <div className="px-px pt-px pb-1.5">
+      {first && <SkeletonLine width="w-12" className="mb-1.5 text-caption" />}
+      <div className="ml-8 flex h-16 flex-col justify-center gap-1.5 rounded-lg bg-white/4 px-3 ring-1 ring-line">
+        <Skeleton className="h-4 w-56" />
+        <Skeleton className="h-3 w-36" />
+      </div>
     </div>
   );
 }
@@ -236,7 +240,7 @@ function RecentMatches() {
       </div>
       {/* The negative margin cancels the page padding, so cards are cut by the edge of the app. */}
       <div className="relative -mb-5 min-h-0 flex-1">
-        {items === null && PLACEHOLDER_CARDS.map((card) => <MatchCardSkeleton key={card} />)}
+        {items === null && PLACEHOLDER_CARDS.map((card) => <MatchCardSkeleton key={card} first={card === 0} />)}
         {shown?.length === 0 && !loadingMore && <p className="py-2 text-xs text-ink-3">{EMPTY[filter]}</p>}
         {shown !== null && shown.length > 0 && (
           <Virtuoso

@@ -66,7 +66,7 @@ function SidebarLayout({ user, version, sources, unread, children }: SidebarLayo
                   <Avatar userId={user?.id ?? 0} username={user?.username ?? ""} size={26} />
                 </span>
                 <span className="relative min-w-0">
-                  <span className="block truncate text-xs font-medium leading-tight text-ink">{user?.username}</span>
+                  <span className="block truncate text-xs font-medium leading-tight text-ink">{user?.username ?? "\u00A0"}</span>
                   <span className="block text-caption leading-tight text-ink-3">Dashboard</span>
                 </span>
               </>
@@ -134,7 +134,7 @@ function SidebarLayout({ user, version, sources, unread, children }: SidebarLayo
         <div className="absolute top-0 right-0 z-20 h-8">
           <WindowControls />
         </div>
-        <main data-tauri-drag-region className="h-full overflow-y-auto p-5 has-[[data-fills-page]]:overflow-hidden">
+        <main data-tauri-drag-region className="h-full overflow-y-auto p-5 [scrollbar-gutter:stable] has-[[data-fills-page]]:overflow-hidden has-[[data-fills-page]]:[scrollbar-gutter:auto]">
           {children}
         </main>
       </div>

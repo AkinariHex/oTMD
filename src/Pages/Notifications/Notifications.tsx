@@ -3,7 +3,7 @@ import { Bell, Trophy, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/Components/PageHeader/PageHeader";
 import ScrollPage from "@/Components/ScrollPage/ScrollPage";
-import { Skeleton } from "@/Components/ui/skeleton";
+import { Skeleton, SkeletonLine } from "@/Components/ui/skeleton";
 import { Tooltip } from "@/Components/ui/tooltip";
 import * as api from "@/lib/api";
 import { describeNotification } from "@/lib/notifications";
@@ -76,9 +76,17 @@ function Notifications() {
         <PageHeader title="Notifications" />
 
         {notifications === null && !failed && (
-          <div className="flex flex-col gap-2">
+          // Mirrors a loaded list: group heading, then rows with the same padding and line heights.
+          <div aria-hidden="true">
+            <SkeletonLine width="w-12" className="mb-1.5 text-caption" />
             {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-[56px] w-full rounded-lg" />
+              <div key={key} className={cn("flex gap-3 py-3", key > 0 && "border-t border-line")}>
+                <Skeleton className="mt-0.5 size-3.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <SkeletonLine width="w-48" className="text-ui" />
+                  <SkeletonLine width="w-72" className="mt-0.5 text-xs" />
+                </div>
+              </div>
             ))}
           </div>
         )}

@@ -1,9 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import RankedRecord from "@/Components/RankedRecord/RankedRecord";
 import RatingChart from "@/Components/RatingChart/RatingChart";
-import { Skeleton } from "@/Components/ui/skeleton";
+import { Skeleton, SkeletonLine } from "@/Components/ui/skeleton";
 import type { DashboardData } from "@/lib/api";
 import { addRankedRooms, setRatingHistory } from "@/lib/rankedRooms";
+import { dashboardFadeIn } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 const BADGES = Object.fromEntries(
   Object.entries(import.meta.glob<string>("@/Images/ranked-tiers/*.png", { eager: true, import: "default" })).map(([path, url]) => [path.split("/").pop()!.replace(".png", ""), url]),
@@ -13,6 +15,7 @@ const badge = (name: string) => BADGES[name];
 const TIERS = ["Bronze", "Silver", "Gold", "Platinum", "Rhodium", "Radiant"] as const;
 const DIVISIONS = ["I", "II", "III"] as const;
 const numbers = new Intl.NumberFormat("en-US");
+const BADGE_BOX = "aspect-[160/134] h-[calc(4.5rem*var(--text-scale)+2px)] shrink-0";
 
 type Ranked = NonNullable<DashboardData["ranked"]>;
 
@@ -57,19 +60,20 @@ export default function RankedTier({ ranked, loading }: { ranked: Ranked | null;
 
   if (loading) {
     return (
+      // Same boxes and line heights as the loaded card, so the badge and text land where the skeleton was.
       <div className="col-span-3 flex items-center gap-4 rounded-lg bg-white/4 p-4 ring-1 ring-line">
-        <Skeleton className="h-20 w-24" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-3 w-16" />
-          <Skeleton className="h-7 w-28" />
-          <Skeleton className="h-4 w-24" />
+        <Skeleton className={BADGE_BOX} />
+        <div>
+          <SkeletonLine width="w-16" className="text-xs" />
+          <SkeletonLine width="w-36" className="text-3xl" />
+          <SkeletonLine width="w-24" className="mt-0.5 text-sm" />
         </div>
       </div>
     );
   }
 
   return (
-    <section data-rank={tier?.id} data-tip-boundary className="ranked-card relative col-span-3 overflow-hidden rounded-lg ring-1 ring-line">
+    <section data-rank={tier?.id} data-tip-boundary className={cn("ranked-card relative col-span-3 overflow-hidden rounded-lg ring-1 ring-line", dashboardFadeIn())}>
       <RatingChart
         history={history}
         colour={tier ? "var(--rk-b)" : "var(--accent)"}
@@ -84,7 +88,7 @@ export default function RankedTier({ ranked, loading }: { ranked: Ranked | null;
           {/* Fixed box, as tall as the three text lines beside it (4.5rem of type plus the 2px gap):
               the image is absolute, so no badge or placeholder can change its size and push the text. */}
           <div
-            className="pointer-events-auto relative aspect-[160/134] h-[calc(4.5rem*var(--text-scale)+2px)] shrink-0"
+            className={cn("pointer-events-auto relative", BADGE_BOX)}
             onClick={import.meta.env.DEV ? () => setPreview((index) => (index + 1 < PREVIEW.length ? index + 1 : -1)) : undefined}
           >
             {tier &&

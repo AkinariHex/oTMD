@@ -14,7 +14,7 @@ function ScrollPage({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div data-fills-page onScroll={showScrollbar} className="auto-scrollbar -m-5 h-[calc(100%+2.5rem)] overflow-y-auto p-5">
+    <div data-fills-page onScroll={showScrollbar} className="auto-scrollbar -m-5 h-[calc(100%+2.5rem)] overflow-y-auto p-5 [scrollbar-gutter:stable]">
       {children}
     </div>
   );

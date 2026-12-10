@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import CopyUrlButton from "@/Components/CopyUrlButton/CopyUrlButton";
 import PageHeader from "@/Components/PageHeader/PageHeader";
@@ -9,6 +9,7 @@ import { Segmented } from "@/Components/ui/segmented";
 import { Select } from "@/Components/ui/select";
 import { Switch } from "@/Components/ui/switch";
 import * as api from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { isLobbyId, parseLobbyLink } from "@/lib/lobby";
 
 const MAX_MATCHES = 8;
@@ -34,12 +35,17 @@ const STATUS_DOT = { loading: "bg-ink-3", live: "bg-win", finished: "bg-ink-3", 
 
 const newMatch = (MatchID: string): api.BroadcastMatch => ({ MatchID, MatchType: "1vs1", Stage: "Friendly", BestOF: "9", Warmups: "0", ScoreReverse: false });
 
-function MatchRow({ match, card, onChange, onRemove }: { match: api.BroadcastMatch; card?: api.BroadcastCard; onChange: (update: Partial<api.BroadcastMatch>) => void; onRemove: () => void }) {
+function MatchRow({ match, card, entering, onChange, onRemove }: { match: api.BroadcastMatch; card?: api.BroadcastCard; entering: boolean; onChange: (update: Partial<api.BroadcastMatch>) => void; onRemove: () => void }) {
   const status = card?.status ?? "loading";
   const hasNames = card && card.sides[0].name !== "";
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg bg-black/20 p-3 ring-1 ring-line">
+    <li
+      className={cn(
+        "flex flex-col gap-2 rounded-lg bg-black/20 p-3 ring-1 ring-line",
+        entering && "transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] starting:-translate-y-1 starting:opacity-0"
+      )}
+    >
       <div className="flex items-center gap-3">
         <span className="flex w-32 shrink-0 items-center gap-1.5 text-xs font-medium text-ink-2">
           <span className={`size-2 shrink-0 rounded-full ${STATUS_DOT[status]}`} />
@@ -75,6 +81,9 @@ function MatchRow({ match, card, onChange, onRemove }: { match: api.BroadcastMat
 function Broadcast() {
   const [status, setStatus] = useState<api.BroadcastStatus | null>(null);
   const [draft, setDraft] = useState("");
+  // Rows already in the list when the page opens arrive with the page; only added ones enter.
+  const initialIds = useRef<Set<string> | null>(null);
+  if (status && !initialIds.current) initialIds.current = new Set(status.matches.map(({ MatchID }) => MatchID));
 
   useEffect(() => {
     let active = true;
@@ -154,12 +163,13 @@ function Broadcast() {
       {status.matches.length === 0 ? (
         <p className="py-2 text-xs text-ink-3">Add the matches you want on stream. They are never exported to your account.</p>
       ) : (
-        <ul className="-m-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
+        <ul className="-m-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1 [scrollbar-gutter:stable]">
           {status.matches.map((match, index) => (
             <MatchRow
               key={match.MatchID}
               match={match}
               card={status.enabled ? cardOf(match.MatchID) : undefined}
+              entering={!initialIds.current?.has(match.MatchID)}
               onChange={(update) => void save(status.matches.map((other, position) => (position === index ? { ...other, ...update } : other)))}
               onRemove={() => void save(status.matches.filter((_, position) => position !== index))}
             />
