@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -18,16 +18,26 @@ import { describeNotification } from "@/lib/notifications";
 import { EASE_OUT } from "@/lib/motion";
 import { applyPreferences, useLayout } from "@/lib/preferences";
 
-const NOTIFICATION_MS = 12_000;
+const NOTIFICATIONS = "/app/notifications";
 
 function AppShell() {
-  const navigate = useNavigate();
+  // useNavigate changes on every route change; a ref keeps the startup effect from running again.
+  const navigateRef = useRef(useNavigate());
+  const navigate = navigateRef.current;
   const location = useLocation();
   const layout = useLayout();
   const [user, setUser] = useState<api.User | null>(null);
   const [version, setVersion] = useState("");
   const [sources, setSources] = useState<api.OverlaySources>({ match: 0, ranked: 0, broadcast: 0 });
   const [settingsVersion, setSettingsVersion] = useState(0);
+  const [unread, setUnread] = useState(0);
+  const previousPath = useRef(location.pathname);
+
+  // The Notifications page marks them read on the site; the count clears once you leave it.
+  useEffect(() => {
+    if (previousPath.current === NOTIFICATIONS && location.pathname !== NOTIFICATIONS) setUnread(0);
+    previousPath.current = location.pathname;
+  }, [location.pathname]);
 
   useEffect(() => {
     let active = true;
@@ -46,27 +56,17 @@ function AppShell() {
         toast.error("Could not load your session.");
         return;
       }
-      void showNotifications();
+      void countUnread();
     };
 
-    // Unread notifications pop up once at start and count as read; the Notifications page keeps them 30 days.
-    // A failed fetch is silent: they stay unread on the site and show at the next start.
-    const showNotifications = async () => {
+    // A failed fetch is silent: the bell simply shows no count until the next start.
+    const countUnread = async () => {
       try {
-        const unread = (await api.getNotifications()).filter((notification) => !notification.readAt);
-        if (!active || unread.length === 0) return;
-        for (const notification of unread) {
-          const text = describeNotification(notification);
-          if (!text) continue;
-          toast.success(text.title, {
-            description: text.body,
-            duration: NOTIFICATION_MS,
-            action: { label: "View", onClick: () => navigate("/app/notifications") },
-          });
-        }
-        await api.markNotificationsRead(unread.map(({ id }) => id));
+        const list = await api.getNotifications();
+        if (!active) return;
+        setUnread(list.filter((notification) => !notification.readAt && describeNotification(notification)).length);
       } catch {
-        // Nothing to undo: unread notifications are simply shown again next time.
+        // Nothing to show.
       }
     };
     void load();
@@ -99,7 +99,7 @@ function AppShell() {
   const Layout = layout === "tabs" ? TabsLayout : SidebarLayout;
 
   return (
-    <Layout user={user} version={version} sources={sources.match + sources.ranked + sources.broadcast}>
+    <Layout user={user} version={version} sources={sources.match + sources.ranked + sources.broadcast} unread={unread}>
       <motion.div
         key={`${location.pathname}-${settingsVersion}`}
         initial={{ opacity: 0, y: 4 }}

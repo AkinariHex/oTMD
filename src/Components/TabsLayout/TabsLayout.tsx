@@ -12,6 +12,7 @@ interface TabsLayoutProps {
   user: User | null;
   version: string;
   sources: number;
+  unread: number;
   children: ReactNode;
 }
 

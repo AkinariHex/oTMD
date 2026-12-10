@@ -1,31 +1,47 @@
 import { useEffect, useState } from "react";
-import { Bell, Trophy } from "lucide-react";
+import { Bell, Trophy, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/Components/PageHeader/PageHeader";
 import ScrollPage from "@/Components/ScrollPage/ScrollPage";
 import { Skeleton } from "@/Components/ui/skeleton";
+import { Tooltip } from "@/Components/ui/tooltip";
 import * as api from "@/lib/api";
 import { describeNotification } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 
+const DAY_MS = 86_400_000;
+const RELATIVE_DAYS = 5;
+const ICONS: Record<string, LucideIcon> = { tournament_added: Trophy };
+
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const plainDate = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ["day", 86_400_000],
+  ["day", DAY_MS],
   ["hour", 3_600_000],
   ["minute", 60_000],
 ];
 
-function timeAgo(date: string) {
-  const elapsed = new Date(date).getTime() - Date.now();
+// Relative within the last 5 days, a plain date after that.
+function when(date: Date) {
+  const elapsed = date.getTime() - Date.now();
+  if (-elapsed >= RELATIVE_DAYS * DAY_MS) return plainDate.format(date);
   const [unit, size] = UNITS.find(([, size]) => Math.abs(elapsed) >= size) ?? UNITS[UNITS.length - 1];
   return relative.format(Math.round(elapsed / size), unit);
+}
+
+function dayGroup(date: Date) {
+  const days = (Date.now() - date.getTime()) / DAY_MS;
+  if (days < 1) return "Today";
+  if (days < 7) return "This week";
+  return "Earlier";
 }
 
 function Notifications() {
   const [notifications, setNotifications] = useState<api.AppNotification[] | null>(null);
   const [failed, setFailed] = useState(false);
 
-  // Unread ones keep their "New" mark while the page is open, then are marked read on the site.
+  // Unread ones keep their dot while the page is open, then are marked read on the site.
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -49,18 +65,20 @@ function Notifications() {
 
   const shown = (notifications ?? []).flatMap((notification) => {
     const text = describeNotification(notification);
-    return text ? [{ notification, ...text }] : [];
+    if (!text) return [];
+    const date = new Date(notification.createdAt);
+    return [{ notification, ...text, date, group: dayGroup(date), Icon: ICONS[notification.kind] ?? Bell }];
   });
 
   return (
     <ScrollPage>
       <div className="mx-auto flex max-w-[680px] flex-col gap-4">
-        <PageHeader title="Notifications" description="Updates from otmd.app, kept for 30 days." />
+        <PageHeader title="Notifications" />
 
         {notifications === null && !failed && (
           <div className="flex flex-col gap-2">
             {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-[68px] w-full rounded-lg" />
+              <Skeleton key={key} className="h-[56px] w-full rounded-lg" />
             ))}
           </div>
         )}
@@ -71,29 +89,35 @@ function Notifications() {
           <div className="flex flex-col items-center gap-2 rounded-lg bg-white/4 px-4 py-10 text-center ring-1 ring-line">
             <Bell size={20} strokeWidth={1.75} className="text-ink-3" />
             <p className="text-ui font-medium text-ink">No notifications</p>
-            <p className="max-w-[320px] text-xs text-ink-3">When a tournament you proposed is added to o!TMD, you will see it here.</p>
           </div>
         )}
 
         {shown.length > 0 && (
-          <ul className="flex flex-col gap-2">
-            {shown.map(({ notification, title, body }) => (
-              <li key={notification.id} className={cn("flex gap-3 rounded-lg p-3 ring-1 ring-line", notification.readAt ? "bg-white/2" : "bg-white/5")}>
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent/15 text-accent">
-                  <Trophy size={15} strokeWidth={1.75} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-ui font-medium text-ink">{title}</p>
-                    {!notification.readAt && <span className="shrink-0 rounded-full bg-accent px-1.5 text-caption font-semibold text-on-accent">New</span>}
-                    <time dateTime={notification.createdAt} className="ml-auto shrink-0 text-caption tabular-nums text-ink-3">
-                      {timeAgo(notification.createdAt)}
-                    </time>
+          <ul className="flex flex-col">
+            {shown.map(({ notification, title, body, date, group, Icon }, index) => {
+              const unread = !notification.readAt;
+              const firstOfGroup = index === 0 || shown[index - 1].group !== group;
+              return (
+                <li key={notification.id}>
+                  {firstOfGroup && <h3 className={cn("pb-1.5 text-caption font-semibold tracking-wide text-ink-3 uppercase", index > 0 && "pt-5")}>{group}</h3>}
+                  <div className={cn("flex gap-3 py-3", !firstOfGroup && "border-t border-line")}>
+                    <Icon size={14} strokeWidth={1.75} className={cn("mt-0.5 shrink-0", unread ? "text-accent" : "text-ink-3")} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline gap-2">
+                        <p className={cn("min-w-0 truncate text-ui", unread ? "font-semibold text-ink" : "font-medium text-ink-2")}>{title}</p>
+                        {unread && <span aria-label="Unread" className="size-1.5 shrink-0 -translate-y-px rounded-full bg-accent" />}
+                        <Tooltip content={fullDate.format(date)}>
+                          <time dateTime={notification.createdAt} className="ml-auto shrink-0 cursor-default text-caption tabular-nums text-ink-3">
+                            {when(date)}
+                          </time>
+                        </Tooltip>
+                      </div>
+                      <p className="mt-0.5 text-xs text-pretty text-ink-3">{body}</p>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-xs text-ink-2">{body}</p>
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
