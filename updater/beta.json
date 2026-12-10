@@ -1,0 +1,15 @@
+{
+  "version": "3.0.0-beta.2",
+  "notes": "https://github.com/AkinariHex/oTMD/releases/tag/v3.0.0-beta.2",
+  "pub_date": "2026-12-10T14:50:49.672Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRL0JjZ0FGNGszOGg2eWRoZCtnS1pyZ1E4b1I1ZTVIVG1neWhBYlRoWmt1NGFaNnRlRnpzMFNHN2lRTkh4NHJWRUo4cVpmK3RpMkxVUFlkc3YxOVJuYmlXSHlPOXNqbkFvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTE0MDYwCWZpbGU6b3N1ISBUb3VybmV5IE1hdGNoIERpc3BsYXllcl8zLjAuMC1iZXRhLjJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjMuMC4wLWJldGEuMgprWEdkQjdXaVpGZkZVeHJUM3RtTlhaSVVsOVMrQTRUY3pwM0srOWEvUVQ2amhmU25hY3pSOEpYTlA3eXJHSUloYjc5aEJKY0svYjE4azBURUx0dnBBQT09Cg==",
+      "url": "https://github.com/AkinariHex/oTMD/releases/download/v3.0.0-beta.2/oTMD_3.0.0-beta.2_x64-setup.exe"
+    },
+    "linux-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRL0JjZ0FGNGszOHZRT3FLbmFEZUNnUVRSSWdZZUlINi9NdWVsc0xZekhiem55dUl5Mm8wVXM3UnJxL1NEeXZyS1Jtc3ZheXNOZGovSTFkbUEzQitrMDNKZTZWSVJra2dzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2OTE0MjIzCWZpbGU6b3N1ISBUb3VybmV5IE1hdGNoIERpc3BsYXllcl8zLjAuMC1iZXRhLjJfYW1kNjQuQXBwSW1hZ2UJdmVyc2lvbjozLjAuMC1iZXRhLjIKdUxVODIvam04b1VwVUg0N3p0WmJMNnM3b001ZmN2OEtveVEwVFpEUTdHbzVMajB6SlBZNGMyMXpuZngwS2VYdWNBbER4dTZmS1l6ZFQ4TmZyWlJNQ2c9PQo=",
+      "url": "https://github.com/AkinariHex/oTMD/releases/download/v3.0.0-beta.2/oTMD_3.0.0-beta.2_amd64.AppImage"
+    }
+  }
+}
