@@ -151,9 +151,9 @@ function Profile({ user }: { user: api.User | null }) {
               </div>
             </button>
           ) : (
-            <StatTile label="Saved matches" value={stats ? numbers.format(stats.totals.all) : "-"} detail={stats ? `${stats.totals.teamVS} team, ${stats.totals.qualifiers} qualifiers` : "On otmd.app"} loading={loading} />
+            <StatTile label="Saved matches" value={stats ? numbers.format(stats.totals.all) : "-"} detail={stats ? `${numbers.format(stats.totals.teamVS)} team, ${numbers.format(stats.totals.qualifiers)} qualifiers` : "On otmd.app"} loading={loading} />
           )}
-          <StatTile label="1vs1 win rate" value={stats ? percentOf(stats.oneVsOne.wins, duels) : "-"} detail={stats ? `${stats.oneVsOne.wins} wins, ${stats.oneVsOne.losses} losses` : "Saved 1vs1 matches"} loading={loading} />
+          <StatTile label="1vs1 win rate" value={stats ? percentOf(stats.oneVsOne.wins, duels) : "-"} detail={stats ? `${numbers.format(stats.oneVsOne.wins)} ${stats.oneVsOne.wins === 1 ? "win" : "wins"}, ${numbers.format(stats.oneVsOne.losses)} ${stats.oneVsOne.losses === 1 ? "loss" : "losses"}` : "Saved 1vs1 matches"} loading={loading} />
         </div>
         <RankedTier ranked={ranked} loading={loading} />
       </div>

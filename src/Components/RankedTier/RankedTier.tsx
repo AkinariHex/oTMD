@@ -115,7 +115,7 @@ export default function RankedTier({ ranked, loading }: { ranked: Ranked | null;
             <div className="mt-0.5 flex items-baseline gap-2 text-sm text-ink-3">
               <span className="tabular-nums text-ink-2">
                 {shown?.rating != null ? numbers.format(shown.rating) : "-"}
-                {shown?.provisional && <span title="Provisional rating">*</span>}
+                {shown?.provisional && shown.rating != null && <span title="Provisional rating">*</span>}
               </span>
               {tier && (
                 <span data-tier={tier.id} className="ranked-rank font-bold tabular-nums">

@@ -14,9 +14,9 @@ const numbers = new Intl.NumberFormat("en-US");
 function Record({ wins, losses }: { wins: number; losses: number }) {
   return (
     <span className="shrink-0 text-caption tabular-nums">
-      <span className="text-win">{wins}W</span>
+      <span className="text-win">{numbers.format(wins)}W</span>
       <span className="mx-1 text-ink-3">/</span>
-      <span className="text-loss">{losses}L</span>
+      <span className="text-loss">{numbers.format(losses)}L</span>
     </span>
   );
 }
@@ -33,7 +33,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 // Rows mount when their data lands, so the fade runs once, on arrival.
 function Row({ lead, title, detail, trail }: { lead: ReactNode; title: string; detail: string; trail?: ReactNode }) {
   return (
-    <div className={cn("flex h-10 items-center gap-2.5", dashboardFadeIn())}>
+    <div className={cn("flex min-h-10 items-center gap-2.5", dashboardFadeIn())}>
       {lead}
       <span className="min-w-0 flex-1">
         <span title={title} className="block truncate text-xs font-medium text-ink">

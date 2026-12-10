@@ -25,12 +25,14 @@ const STAGES = [
   ["Finals", "Finals"],
   ["Grandfinals", "Grand Finals"],
 ].map(([value, label]) => ({ value, label }));
+// A stage saved by an older version stays selectable instead of showing an empty field.
+const stageOptions = (stage: string) => (!stage || STAGES.some(({ value }) => value === stage) ? STAGES : [...STAGES, { value: stage, label: stage }]);
 const BEST_OF = ["3", "5", "7", "9", "11", "13", "15", "17", "19", "21"].map((value) => ({ value, label: `BO${value}` }));
 const MATCH_TYPES = [
   { value: "1vs1", label: "1vs1" },
   { value: "teamVS", label: "TeamVS" },
 ];
-const STATUS_LABEL = { loading: "Loading", live: "Live", finished: "Finished", error: "Lobby unavailable" };
+const STATUS_LABEL = { loading: "Loading", live: "Live", finished: "Finished", error: "Unavailable" };
 const STATUS_DOT = { loading: "bg-ink-3", live: "bg-win", finished: "bg-ink-3", error: "bg-loss" };
 
 const newMatch = (MatchID: string): api.BroadcastMatch => ({ MatchID, MatchType: "1vs1", Stage: "Friendly", BestOF: "9", Warmups: "0", ScoreReverse: false });
@@ -47,7 +49,7 @@ function MatchRow({ match, card, entering, onChange, onRemove }: { match: api.Br
       )}
     >
       <div className="flex items-center gap-3">
-        <span className="flex w-32 shrink-0 items-center gap-1.5 text-xs font-medium text-ink-2">
+        <span title={status === "error" ? "osu! did not return this lobby" : undefined} className="flex w-32 shrink-0 items-center gap-1.5 text-xs font-medium text-ink-2">
           <span className={`size-2 shrink-0 rounded-full ${STATUS_DOT[status]}`} />
           {STATUS_LABEL[status]}
         </span>
@@ -66,7 +68,7 @@ function MatchRow({ match, card, entering, onChange, onRemove }: { match: api.Br
       </div>
       <div className="grid grid-cols-[9.5rem_minmax(0,1fr)_6.5rem_5rem_auto] items-center gap-2">
         <Segmented small label="Match type" value={match.MatchType} onChange={(MatchType) => onChange({ MatchType })} options={MATCH_TYPES} />
-        <Select label="Stage" value={match.Stage} onChange={(Stage) => onChange({ Stage })} options={STAGES} />
+        <Select label="Stage" value={match.Stage} onChange={(Stage) => onChange({ Stage })} options={stageOptions(match.Stage)} />
         <Select label="Best of" value={match.BestOF} onChange={(BestOF) => onChange({ BestOF })} options={BEST_OF} />
         <Input type="number" min={0} max={20} value={match.Warmups} aria-label="Warmups" title="Warmups" onChange={(event) => onChange({ Warmups: event.target.value })} />
         <label className="flex items-center gap-2 text-xs font-medium text-ink-2">
@@ -156,7 +158,7 @@ function Broadcast() {
             Add
           </Button>
         </form>
-        <Button tone={status.enabled ? "danger" : "primary"} disabled={!status.enabled && status.matches.length === 0} onClick={() => void toggle()} className="w-36 shrink-0">
+        <Button tone={status.enabled ? "danger" : "primary"} disabled={!status.enabled && status.matches.length === 0} onClick={() => void toggle()} className="min-w-36 shrink-0 whitespace-nowrap">
           {status.enabled ? "Stop broadcast" : "Start broadcast"}
         </Button>
       </div>

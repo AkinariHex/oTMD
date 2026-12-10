@@ -118,7 +118,9 @@ function SidebarLayout({ user, version, sources, unread, children }: SidebarLayo
           className="mx-2 flex h-7 items-center gap-2 rounded-md px-2 text-xs text-ink-2 transition-colors duration-150 hover:bg-white/5 hover:text-ink"
         >
           <span className={cn("size-2 shrink-0 rounded-full", sources > 0 ? "bg-win" : "bg-ink-3")} />
-          {sources} {sources === 1 ? "source" : "sources"} connected
+          <span className="min-w-0 truncate">
+            {sources} {sources === 1 ? "source" : "sources"} connected
+          </span>
         </button>
         <button
           type="button"

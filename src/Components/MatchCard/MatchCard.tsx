@@ -53,7 +53,7 @@ function Backdrop({ item }: { item: FeedItem }) {
         ))}
         {covers.length === 0 && banner && <img src={banner} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" className={IMAGE} />}
         {covers.length === 0 && !banner && (
-          <span className="flex size-full items-center justify-end gap-1.5 bg-gradient-to-l from-(--tier-patron)/15 to-transparent pr-10 text-(--tier-patron)">
+          <span className="hidden size-full items-center justify-end gap-1.5 bg-gradient-to-l @min-[44em]:flex from-(--tier-patron)/15 to-transparent pr-10 text-(--tier-patron)">
             <Trophy size={14} strokeWidth={1.75} />
             <span className="text-sm font-bold tracking-tight">{item.acronym}</span>
           </span>
@@ -127,7 +127,7 @@ function Rosters({ item }: { item: SavedFeedItem }) {
 const canExpand = (item: FeedItem): boolean => item.kind === "ranked" || item.sides.some((side) => side.players.length > 0);
 
 // The header is h-16: the timeline node in RecentMatches sits on its middle.
-const HEADER = "group relative flex h-16 w-full items-center gap-3 overflow-hidden px-3 text-left";
+const HEADER = "@container group relative flex h-16 w-full items-center gap-3 overflow-hidden px-3 text-left";
 
 function MatchCard({ item, open, onToggle }: { item: FeedItem; open: boolean; onToggle: (id: string) => void }) {
   const expandable = canExpand(item);

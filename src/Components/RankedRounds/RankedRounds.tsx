@@ -102,9 +102,9 @@ function RoundDamage({ round }: { round: RankedMatchRound }) {
 
 function RoundRow({ match, round }: { match: RankedMatch; round: RankedMatchRound }) {
   return (
-    <div className="relative grid grid-cols-[minmax(0,1fr)_9.5rem_5.75rem_9.5rem] items-center gap-x-3 overflow-hidden px-3 py-2.5">
+    <div className="relative grid grid-cols-[minmax(0,1fr)_calc(5.75rem*var(--text-scale))_minmax(0,1fr)] items-center gap-x-3 gap-y-2 overflow-hidden px-3 py-2.5 @min-[44em]:grid-cols-[minmax(0,1fr)_9.5rem_5.75rem_9.5rem] @min-[44em]:gap-y-0">
       {round.cover && <img src={round.cover} alt="" loading="lazy" draggable={false} className="absolute inset-y-0 left-0 h-full w-[62%] object-cover opacity-25 [mask-image:linear-gradient(to_right,black_25%,transparent)]" />}
-      <span className={cn("relative block min-w-0", SHADOW)}>
+      <span className={cn("relative col-span-full block min-w-0 @min-[44em]:col-span-1", SHADOW)}>
         <span className="block truncate text-xs font-semibold text-ink">
           <span className="mr-1.5 text-ink-2 tabular-nums">{round.round}</span>
           {round.title}
@@ -120,7 +120,8 @@ function RoundRow({ match, round }: { match: RankedMatch; round: RankedMatchRoun
 
 function RankedRounds({ match }: { match: RankedMatch }) {
   return (
-    <div className="divide-y divide-line">
+    // em queries follow the text size, so large text gets the stacked layout.
+    <div className="@container divide-y divide-line">
       {match.legacyRules && (
         <p className="flex items-start gap-2 px-3 py-2 text-caption text-ink-3">
           <Info aria-hidden="true" size={13} strokeWidth={1.75} className="mt-px shrink-0" />
