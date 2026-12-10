@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Toaster } from "sonner";
 import "./index.css";
 import App from "./App";
+import ExternalLinkDialog from "./Components/ExternalLinkDialog/ExternalLinkDialog";
 import MotionProvider from "./Components/MotionProvider/MotionProvider";
 import * as api from "@/lib/api";
 import { lockDownWebview } from "@/lib/lockdown";
@@ -28,6 +29,7 @@ const start = async () => {
     <React.StrictMode>
       <MotionProvider>
         <App />
+        <ExternalLinkDialog />
         <Toaster richColors position="bottom-right" theme="dark" />
       </MotionProvider>
     </React.StrictMode>

@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { confirmExternalLink } from "@/lib/externalLink";
 
 export const OVERLAY_URL = "http://localhost:21086/visualizer";
 export const RANKED_OVERLAY_URL = "http://localhost:21086/ranked";
@@ -292,7 +293,7 @@ export const onSettingsReplaced = (listener: () => void): (() => void) => subscr
 
 export const getDashboard = (): Promise<DashboardData> => invoke("get_dashboard");
 
-export type AppNotification = { id: number; kind: string; acronym: string; name: string; createdAt: string; readAt: string | null };
+export type AppNotification = { id: number; kind: string; acronym: string; name: string; title: string; body: string; link: string; createdAt: string; readAt: string | null };
 
 export const getNotifications = (): Promise<AppNotification[]> => invoke("get_notifications");
 
@@ -380,7 +381,7 @@ export const availableUpdate = (): Promise<AvailableUpdate | null> => {
 // Installed copies download in place and restart; portable copies open the release page.
 export const applyUpdate = async (update: AvailableUpdate): Promise<void> => {
   if (update.portable) {
-    await openUrl(update.url);
+    await openExternal(update.url);
     return;
   }
   window.location.hash = "/update";
@@ -435,5 +436,5 @@ export const minimizeApp = async (): Promise<void> => {
 export const closeApp = (): Promise<void> => invoke("close_app");
 
 export const openExternal = async (url: string): Promise<void> => {
-  await openUrl(url);
+  if (await confirmExternalLink(url)) await openUrl(url);
 };

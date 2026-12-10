@@ -122,6 +122,13 @@ pub struct AppNotification {
     kind: String,
     acronym: String,
     name: String,
+    // Announcements only; older site responses leave them out.
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    body: String,
+    #[serde(default)]
+    link: String,
     created_at: String,
     read_at: Option<String>,
 }

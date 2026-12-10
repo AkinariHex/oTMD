@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, Trophy, type LucideIcon } from "lucide-react";
+import { Bell, ExternalLink, Info, Sparkles, TriangleAlert, Trophy, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/Components/PageHeader/PageHeader";
 import ScrollPage from "@/Components/ScrollPage/ScrollPage";
@@ -11,7 +11,20 @@ import { cn } from "@/lib/utils";
 
 const DAY_MS = 86_400_000;
 const RELATIVE_DAYS = 5;
-const ICONS: Record<string, LucideIcon> = { tournament_added: Trophy };
+const ICONS: Record<string, LucideIcon> = {
+  tournament_added: Trophy,
+  announcement_info: Info,
+  announcement_action: TriangleAlert,
+  announcement_update: Sparkles,
+};
+
+const openLink = async (url: string) => {
+  try {
+    await api.openExternal(url);
+  } catch {
+    toast.error("Couldn't open the browser");
+  }
+};
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -102,7 +115,7 @@ function Notifications() {
 
         {shown.length > 0 && (
           <ul className="flex flex-col">
-            {shown.map(({ notification, title, body, date, group, Icon }, index) => {
+            {shown.map(({ notification, title, body, link, date, group, Icon }, index) => {
               const unread = !notification.readAt;
               const firstOfGroup = index === 0 || shown[index - 1].group !== group;
               return (
@@ -120,7 +133,20 @@ function Notifications() {
                           </time>
                         </Tooltip>
                       </div>
-                      <p className="mt-0.5 text-xs text-pretty text-ink-3">{body}</p>
+                      {body && <p className="mt-0.5 text-xs text-pretty text-ink-3">{body}</p>}
+                      {link && (
+                        <button
+                          type="button"
+                          onClick={() => void openLink(link)}
+                          className={cn(
+                            "mt-1.5 inline-flex items-center gap-1 text-xs font-medium transition-colors duration-150 ease-out",
+                            notification.kind === "announcement_action" ? "text-accent hover:text-accent/80" : "text-ink-2 hover:text-ink"
+                          )}
+                        >
+                          Open
+                          <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </li>

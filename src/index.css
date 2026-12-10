@@ -589,3 +589,20 @@ input::-webkit-inner-spin-button {
   .ranked-glint > span, .grow-x, .chart-reveal { animation: none; }
   .ranked-mote { display: none; }
 }
+
+/* External link dialog: modal, so it scales from the center; exit faster than enter. */
+.dialog-overlay[data-state="open"] { animation: dialog-fade 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dialog-overlay[data-state="closed"] { animation: dialog-fade 150ms ease-out reverse forwards; }
+.dialog-content[data-state="open"] { animation: tooltip-in 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.dialog-content[data-state="closed"] { animation: tooltip-out 150ms ease-out forwards; }
+
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-content[data-state="open"] { animation-name: dialog-fade; }
+  .dialog-content[data-state="closed"] { animation: dialog-fade 150ms ease-out reverse forwards; }
+}

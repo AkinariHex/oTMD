@@ -1,6 +1,6 @@
 import { LoaderCircle } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { toast } from "sonner";
 import MatchCard from "@/Components/MatchCard/MatchCard";
@@ -220,11 +220,12 @@ function RecentMatches() {
   const shown = useMemo(() => (items === null || filter === "all" ? items : items.filter((item) => kindOf(item) === filter)), [items, filter]);
 
   // Bounded per filter change, so a filter with nothing to match never walks the whole feed.
+  // Layout effects: loading starts before paint, so the empty message never flashes between pages.
   const filterPages = useRef(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     filterPages.current = 0;
   }, [filter]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shown === null || shown.length >= MIN_FILTERED_ROWS || !cursor.current || busy.current || filterPages.current >= MAX_FILTER_PAGES) return;
     filterPages.current++;
     void loadNextPage();
@@ -260,7 +261,7 @@ function RecentMatches() {
       </div>
       {/* The negative margin cancels the page padding, so cards are cut by the edge of the app. */}
       <div className="relative -mb-5 min-h-0 flex-1">
-        {items === null && PLACEHOLDER_CARDS.map((card) => <MatchCardSkeleton key={card} first={card === 0} />)}
+        {(items === null || (shown?.length === 0 && loadingMore)) && PLACEHOLDER_CARDS.map((card) => <MatchCardSkeleton key={card} first={card === 0} />)}
         {shown?.length === 0 && !loadingMore && <p className="py-2 text-xs text-ink-3">{EMPTY[filter]}</p>}
         {shown !== null && shown.length > 0 && (
           <Virtuoso
