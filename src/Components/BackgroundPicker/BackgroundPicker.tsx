@@ -1,6 +1,6 @@
 import { useRef, type ChangeEvent } from "react";
 import { ImagePlus } from "lucide-react";
-import { Popover } from "radix-ui";
+import { Popover, RadioGroup } from "radix-ui";
 import { toast } from "sonner";
 import * as api from "@/lib/api";
 import { applyPreferences, usePreviewBackground } from "@/lib/preferences";
@@ -39,17 +39,14 @@ function BackgroundPicker() {
   };
 
   const tile = (id: api.PreviewBackground, label: string, background: string) => (
-    <button
+    <RadioGroup.Item
       key={id}
-      type="button"
-      role="radio"
-      aria-checked={selected === id}
-      onClick={() => void saveBackground(id)}
+      value={id}
       className={cn("rounded-md p-1 text-left outline-none transition-colors duration-150 hover:bg-white/8 focus-visible:ring-2 focus-visible:ring-accent/60", selected === id && "bg-accent/15 ring-1 ring-accent")}
     >
       <span className={cn(SWATCH, "block")} style={{ background }} />
       <span className="mt-1 block truncate text-caption font-medium text-ink-2">{label}</span>
-    </button>
+    </RadioGroup.Item>
   );
 
   return (
@@ -63,10 +60,10 @@ function BackgroundPicker() {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={6} className="z-50 w-64 rounded-lg bg-raised p-2 shadow-xl ring-1 ring-line">
-          <div role="radiogroup" aria-label="Preview background" className="grid grid-cols-3 gap-1">
+          <RadioGroup.Root aria-label="Preview background" value={selected} onValueChange={(id) => void saveBackground(id as api.PreviewBackground)} loop className="grid grid-cols-3 gap-1">
             {BACKGROUND_OPTIONS.map(({ id, label, background }) => tile(id, label, background))}
             {image && tile("custom", "Custom", customBackground(image))}
-          </div>
+          </RadioGroup.Root>
           <button
             type="button"
             onClick={() => fileInput.current?.click()}

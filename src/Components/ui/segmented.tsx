@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { motion } from "motion/react";
+import { RadioGroup } from "radix-ui";
 import { EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -15,14 +16,11 @@ function Segmented({ label, value, onChange, options, small = false }: Segmented
   const id = useId();
 
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex w-full rounded-md bg-black/25 p-0.5 ring-1 ring-line", small ? "h-6" : "h-8")}>
+    <RadioGroup.Root aria-label={label} value={value} onValueChange={onChange} loop className={cn("flex w-full rounded-md bg-black/25 p-0.5 ring-1 ring-line", small ? "h-6" : "h-8")}>
       {options.map((option) => (
-        <button
+        <RadioGroup.Item
           key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          onClick={() => onChange(option.value)}
+          value={option.value}
           className={cn(
             "relative flex-1 rounded font-medium whitespace-nowrap transition-colors duration-150",
             small ? "px-2 text-xs" : "px-3 text-ui",
@@ -33,9 +31,9 @@ function Segmented({ label, value, onChange, options, small = false }: Segmented
             <motion.span layoutId={id} transition={{ duration: 0.2, ease: EASE_OUT }} className="absolute inset-0 rounded bg-white/12" />
           )}
           <span className="relative">{option.label}</span>
-        </button>
+        </RadioGroup.Item>
       ))}
-    </div>
+    </RadioGroup.Root>
   );
 }
 

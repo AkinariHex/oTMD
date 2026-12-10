@@ -1,4 +1,5 @@
 import { LoaderCircle } from "lucide-react";
+import { RadioGroup } from "radix-ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from "react";
 import { Virtuoso, type VirtuosoHandle } from "react-virtuoso";
 import { toast } from "sonner";
@@ -62,17 +63,14 @@ function Node({ item }: { item: FeedItem }) {
 
 function FilterChips({ value, onChange }: { value: Filter; onChange: (value: Filter) => void }) {
   return (
-    <div role="radiogroup" aria-label="Show matches" className="flex flex-wrap gap-1.5">
+    <RadioGroup.Root aria-label="Show matches" value={value} onValueChange={(next) => onChange(next as Filter)} loop className="flex flex-wrap gap-1.5">
       {FILTERS.map((option) => {
         const Icon = option.value === "all" ? null : KIND[option.value].icon;
         const active = value === option.value;
         return (
-          <button
+          <RadioGroup.Item
             key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option.value)}
+            value={option.value}
             className={cn(
               "flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium ring-1 transition-[color,background-color,transform] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.97]",
               active ? "bg-white/12 text-ink ring-white/20" : "text-ink-3 ring-line hover:text-ink-2"
@@ -80,10 +78,10 @@ function FilterChips({ value, onChange }: { value: Filter; onChange: (value: Fil
           >
             {Icon && <Icon aria-hidden="true" size={12} strokeWidth={2} />}
             {option.label}
-          </button>
+          </RadioGroup.Item>
         );
       })}
-    </div>
+    </RadioGroup.Root>
   );
 }
 

@@ -1,31 +1,29 @@
 import type { ReactNode } from "react";
+import { RadioGroup } from "radix-ui";
 import { cn } from "@/lib/utils";
 
-interface SelectCardProps {
-  selected: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  className?: string;
-  children: ReactNode;
+// Radix gives the group arrow-key movement and a single Tab stop on the selected card.
+function SelectCardGroup({ label, value, onChange, className, children }: { label: string; value: string; onChange: (value: string) => void; className?: string; children: ReactNode }) {
+  return (
+    <RadioGroup.Root aria-label={label} value={value} onValueChange={onChange} loop className={className}>
+      {children}
+    </RadioGroup.Root>
+  );
 }
 
-function SelectCard({ selected, disabled = false, onClick, className, children }: SelectCardProps) {
+function SelectCard({ value, disabled = false, className, children }: { value: string; disabled?: boolean; className?: string; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
+    <RadioGroup.Item
+      value={value}
       disabled={disabled}
-      onClick={onClick}
       className={cn(
-        "relative rounded-lg p-2 text-left ring-1 transition-[background-color,box-shadow,transform] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
-        selected ? "bg-accent/10 ring-2 ring-accent" : "bg-white/4 ring-line hover:bg-white/7",
+        "relative rounded-lg bg-white/4 p-2 text-left ring-1 ring-line transition-[background-color,box-shadow,transform] duration-150 ease-out outline-none hover:bg-white/7 focus-visible:ring-2 focus-visible:ring-accent/60 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 data-[state=checked]:bg-accent/10 data-[state=checked]:ring-2 data-[state=checked]:ring-accent",
         className
       )}
     >
       {children}
-    </button>
+    </RadioGroup.Item>
   );
 }
 
-export { SelectCard };
+export { SelectCard, SelectCardGroup };

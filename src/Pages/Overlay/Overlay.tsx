@@ -8,7 +8,7 @@ import SettingRow from "@/Components/SettingRow/SettingRow";
 import { Input } from "@/Components/ui/input";
 import { Segmented } from "@/Components/ui/segmented";
 import { Select } from "@/Components/ui/select";
-import { SelectCard } from "@/Components/ui/select-card";
+import { SelectCard, SelectCardGroup } from "@/Components/ui/select-card";
 import { Slider } from "@/Components/ui/slider";
 import { Switch } from "@/Components/ui/switch";
 import * as api from "@/lib/api";
@@ -247,9 +247,9 @@ function Overlay({ sources }: { sources: api.OverlaySources }) {
   return (
     <div className="flex h-full flex-col gap-3">
       <PageHeader title="Overlay" description="Choose an overlay to configure for OBS" />
-      <div role="radiogroup" aria-label="Overlay type" className="grid grid-cols-3 gap-2.5">
+      <SelectCardGroup label="Overlay type" value={kind} onChange={(id) => setKind(id as OverlayKind)} className="grid grid-cols-3 gap-2.5">
         {OVERLAYS.map(({ id, name }) => (
-          <SelectCard key={id} selected={id === kind} onClick={() => setKind(id)} className="flex items-center gap-2.5">
+          <SelectCard key={id} value={id} className="flex items-center gap-2.5">
             <OverlayThumbnail kind={id} />
             <span className="min-w-0">
               <span className="block text-ui font-semibold text-ink">{name}</span>
@@ -257,7 +257,7 @@ function Overlay({ sources }: { sources: api.OverlaySources }) {
             </span>
           </SelectCard>
         ))}
-      </div>
+      </SelectCardGroup>
       <div className="grid min-h-0 flex-1 grid-cols-[340px_1fr] gap-5">
         <div className="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1 [scrollbar-gutter:stable]">
           {VIEWS[kind].length > 1 && (

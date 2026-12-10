@@ -8,7 +8,7 @@ import SettingRow from "@/Components/SettingRow/SettingRow";
 import { Button } from "@/Components/ui/button";
 import { Input } from "@/Components/ui/input";
 import { Segmented } from "@/Components/ui/segmented";
-import { SelectCard } from "@/Components/ui/select-card";
+import { SelectCard, SelectCardGroup } from "@/Components/ui/select-card";
 import { Slider } from "@/Components/ui/slider";
 import { Switch } from "@/Components/ui/switch";
 import * as api from "@/lib/api";
@@ -176,9 +176,9 @@ function Settings() {
         <PageHeader title="Settings" />
         <section className="flex flex-col gap-2">
           <h2 className="text-xs font-medium text-ink-3">Layout</h2>
-          <div role="radiogroup" aria-label="Layout" className="grid grid-cols-2 gap-2.5">
+          <SelectCardGroup label="Layout" value={settings.Layout} onChange={(Layout) => void change({ Layout: Layout as api.AppSettings["Layout"] })} className="grid grid-cols-2 gap-2.5">
             {LAYOUTS.map((layout) => (
-              <SelectCard key={layout.id} selected={settings.Layout === layout.id} onClick={() => void change({ Layout: layout.id })} className="flex items-center gap-3">
+              <SelectCard key={layout.id} value={layout.id} className="flex items-center gap-3">
                 <span className="block w-32 shrink-0">
                   <LayoutThumbnail layout={layout.id} />
                 </span>
@@ -188,7 +188,7 @@ function Settings() {
                 </span>
               </SelectCard>
             ))}
-          </div>
+          </SelectCardGroup>
         </section>
         <div className="divide-y divide-line">
           <SettingRow label="System tray" hint={TRAY_HINTS[settings.TrayBehavior]}>
