@@ -25,7 +25,7 @@ const NOTIFICATIONS = "/app/notifications";
 // Hover is a faint wash; the active route gets a raised surface that slides between rows.
 const rowState = (isActive: boolean) =>
   cn(
-    "cursor-pointer transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.98]",
+    "transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.98]",
     isActive ? "text-ink" : "text-ink-2 hover:bg-white/4 hover:text-ink"
   );
 

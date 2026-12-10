@@ -144,7 +144,7 @@ function StyleControls({ style, onChange }: { style: api.OverlayStyle; onChange:
           aria-label="Background color"
           value={toHex(style.backgroundColor)}
           onChange={(event) => onChange({ backgroundColor: toRgb(event.target.value) })}
-          className="h-7 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+          className="h-7 w-10 rounded border-0 bg-transparent p-0"
         />
       </SettingRow>
       <SettingRow compact label={`Opacity ${Math.round(style.backgroundOpacity * 100)}%`}>

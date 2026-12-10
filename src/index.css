@@ -82,6 +82,20 @@ body {
   user-select: none;
 }
 
+/* Tailwind's preflight leaves buttons on the default arrow; everything clickable gets the hand, disabled things keep the arrow. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="option"]:not([data-disabled]),
+  a[href],
+  label:has(> button:not(:disabled)),
+  label:has(> input:not(:disabled)),
+  input[type="color"]:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 html {
   scrollbar-color: oklch(1 0 0 / 0.22) transparent;
   scrollbar-width: thin;

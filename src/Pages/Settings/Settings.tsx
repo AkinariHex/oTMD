@@ -261,7 +261,7 @@ function Settings() {
             <div className="flex items-start justify-between gap-3 text-xs">
               <p className="text-ink-3">
                 Get it from the settings page on the{" "}
-                <button type="button" className="cursor-pointer font-medium text-accent" onClick={() => void api.openExternal(SITE_URL)}>
+                <button type="button" className="font-medium text-accent" onClick={() => void api.openExternal(SITE_URL)}>
                   website
                 </button>
                 .
