@@ -1,3 +1,26 @@
+## v3.0.0-beta.2
+
+### App
+
+- New Notifications page, with a bell in the sidebar that shows how many you haven't read yet. You get a notification when a tournament you proposed is added, and announcements from [otmd.app](https://otmd.app), for example when you need to do something or a new version is out.
+- Links that open your browser now ask first and show the full address, so you always know where you are going.
+- Smoother animations across the app, and every button, card and option shows the hand cursor.
+- Option groups (filters, layout cards, match type, preview background) work with the arrow keys.
+- Pages no longer jump when a scrollbar appears or when data finishes loading.
+- Fixed text overlapping or wrapping badly with a large text size or very long names.
+- Screenshots in the changelog now show up.
+
+### Dashboard
+
+- Comes back instantly when you return to it: the data is kept for the session and only new matches are loaded.
+- If your otmd.app key is missing or wrong, the Saved matches tile tells you and takes you to Settings.
+
+### Match, Ranked and Broadcast
+
+- When osu! is down, rate limited or the match ID is wrong, the app waits longer between requests instead of asking every few seconds, and catches up within a minute once osu! answers again.
+- A map osu! can't return no longer hides the scores of that match.
+- In Broadcast, removed matches fade out and the others slide into place.
+
 ## v3.0.0-beta.1
 
 oTMD has been rewritten from the ground up. This is the first beta of 3.0, so things may still break here and there. If something feels off, let me know on GitHub.
